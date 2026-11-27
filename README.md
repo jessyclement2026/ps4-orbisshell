@@ -86,3 +86,13 @@ This embeds `web/index.html` into `web_ui.h` and compiles **`ps4-webshell.elf`**
   ```bash
   curl -O -J "http://<PS4_IP>:8080/dl?p=/data/ps4-stream.log"
   ```
+
+---
+
+## Support / Donations
+
+If **ps4-tor** helped you stream your PS4 with ultra-low latency and you'd like to support further PS4 homebrew development (such as PS4 audio streaming support and testing on more firmwares):
+
+- **Bitcoin (BTC):** `bc1qt9wxjtq6th3nxmkwg5pa8jhskrn29z6zd7nvum`
+
+Starring the repository (⭐) or sharing test results on other PS4 firmwares also helps a lot!
