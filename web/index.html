@@ -1,0 +1,759 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>OrbisShell</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0d1117; color: #c9d1d9; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; display: flex; flex-direction: column; height: 100vh; }
+    header { padding: 10px 14px; background: #161b22; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+    .chip { background: #21262d; border: 1px solid #30363d; color: #c9d1d9; padding: 5px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; }
+    .chip:hover { border-color: #58a6ff; }
+    .chip.danger { border-color: #f85149; color: #f85149; }
+    #term { flex: 1; padding: 14px 16px; overflow-y: auto; font-size: 14px; line-height: 1.5; cursor: text; }
+    #out { white-space: pre-wrap; word-break: break-word; }
+    .prompt-line { display: flex; align-items: center; margin-top: 2px; }
+    .ps1 { color: #3fb950; font-weight: 700; white-space: pre; }
+    .ps1.warn { color: #f85149; }
+    .input-wrap { position: relative; flex: 1; display: flex; align-items: center; }
+    #ghost { position: absolute; left: 0; top: 0; pointer-events: none; white-space: pre; font: inherit; color: transparent; }
+    #ghost-suffix { color: rgba(201, 209, 217, 0.35); }
+    #inline-inp { width: 100%; background: transparent; border: 0; color: #e6edf3; font: inherit; padding: 0; margin: 0; outline: none; caret-color: #58a6ff; position: relative; z-index: 2; }
+    .dir-link { color: #58a6ff; text-decoration: underline; cursor: pointer; font-weight: 600; }
+    .file-dl { color: #7ee787; text-decoration: none; margin-left: 10px; font-size: 12px; opacity: 0.85; }
+    .file-dl:hover { opacity: 1; text-decoration: underline; }
+    .file-rm { color: #f85149; text-decoration: none; margin-left: 8px; font-size: 12px; opacity: 0.85; cursor: pointer; }
+    .file-rm:hover { opacity: 1; text-decoration: underline; }
+    .up-line { color: #79c0ff; margin: 4px 0; }
+    .up-wrap { position: relative; display: inline-block; }
+    .up-menu { display: none; position: absolute; top: 110%; left: 0; background: #161b22; border: 1px solid #30363d; border-radius: 6px; padding: 4px; z-index: 20; min-width: 130px; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+    .up-menu.open { display: flex; flex-direction: column; gap: 2px; }
+    .up-menu button { background: transparent; border: 0; color: #c9d1d9; text-align: left; padding: 6px 10px; border-radius: 4px; font: inherit; font-size: 12px; cursor: pointer; }
+    .up-menu button:hover { background: #21262d; color: #58a6ff; }
+    #term.dragover { outline: 2px dashed #58a6ff; outline-offset: -6px; background: rgba(88,166,255,0.05); }
+    .file-ed { color: #d2a8ff; text-decoration: none; margin-left: 8px; font-size: 12px; opacity: 0.85; cursor: pointer; }
+    .file-ed:hover { opacity: 1; text-decoration: underline; }
+    .file-run { color: #3fb950; font-weight: 700; text-decoration: none; margin-left: 8px; font-size: 12px; opacity: 0.9; cursor: pointer; }
+    .file-run:hover { opacity: 1; text-decoration: underline; }
+    .file-ren { color: #e3b341; text-decoration: none; margin-left: 8px; font-size: 12px; opacity: 0.85; cursor: pointer; }
+    .file-ren:hover { opacity: 1; text-decoration: underline; }
+    #ed-modal { display: none; position: fixed; inset: 0; background: #0d1117; z-index: 50; flex-direction: column; }
+    #ed-modal.open { display: flex; }
+    #ed-bar { padding: 10px 14px; background: #161b22; border-bottom: 1px solid #30363d; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    #ed-title { color: #58a6ff; font-weight: 700; word-break: break-all; }
+    #ed-status { color: #7ee787; font-size: 12px; }
+    #ed-area { flex: 1; width: 100%; background: #0d1117; color: #e6edf3; border: 0; padding: 14px 16px; font-family: inherit; font-size: 14px; line-height: 1.5; resize: none; outline: none; tab-size: 4; }
+    #ed-foot { padding: 8px 14px; background: #161b22; border-top: 1px solid #30363d; font-size: 12px; color: #8b949e; display: flex; justify-content: space-between; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>OrbisShell</strong>
+    <div class="chips">
+      <button class="chip" onclick="runCmd('help')">help</button>
+      <button class="chip" onclick="runCmd('ls')">ls</button>
+      <button class="chip" onclick="runCmd('ps')">ps</button>
+      <button class="chip" onclick="runCmd('df')">df</button>
+      <button class="chip" onclick="document.getElementById('up-files').click()">Upload</button>
+      <input id="up-files" type="file" multiple style="display:none" onchange="uploadBatch(this.files);this.value=''">
+      <button class="chip danger" id="stop-btn" onclick="askConfirm('Stop OrbisShell payload? [y/N] ', stopPayload)">Stop OrbisShell</button>
+    </div>
+    <span id="stat">Loading...</span>
+  </header>
+
+  <div id="term" onclick="if(!window.getSelection().toString())inp.focus()">
+    <div id="out">OrbisShell Ready. Type 'help' for all commands. Right-arrow or Tab completes suggestions.&#10;</div>
+    <div class="prompt-line">
+      <span class="ps1" id="ps1">orbis:/$ </span>
+      <div class="input-wrap">
+        <div id="ghost"><span id="ghost-typed"></span><span id="ghost-suffix"></span></div>
+        <input id="inline-inp" type="text" name="orbis_tty_in" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus>
+      </div>
+    </div>
+  </div>
+  <div id="ed-modal">
+    <div id="ed-bar">
+      <span id="ed-title">/path/to/file</span>
+      <div class="chips">
+        <span id="ed-status"></span>
+        <button class="chip" style="border-color:#238636;color:#7ee787" onclick="saveEditor()">Save (Ctrl+S)</button>
+        <button class="chip danger" onclick="closeEditor()">Exit (Ctrl+X)</button>
+      </div>
+    </div>
+    <textarea id="ed-area" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off"></textarea>
+    <div id="ed-foot">
+      <span>Ctrl+S: Save file to PS4</span>
+      <span>Ctrl+X / Esc: Exit editor</span>
+    </div>
+  </div>
+
+  <script>
+    const term = document.getElementById('term');
+    const out  = document.getElementById('out');
+    const inp  = document.getElementById('inline-inp');
+    const ps1  = document.getElementById('ps1');
+    const st   = document.getElementById('stat');
+    const ghostTyped  = document.getElementById('ghost-typed');
+    const ghostSuffix = document.getElementById('ghost-suffix');
+
+    const CMDS = ['help','pwd','cd','ls','cat','orbispad','orb','head','tail','cp','mv','rm','mkdir','rmdir','touch','chmod','find','grep','hexdump','df','echo','ps','kill','killall','uname','uptime','whoami','run','temp','fan','notify','clear','exit','reboot'];
+    let cwd = '/';
+    const dirCache = {};
+    const inflightDirs = new Set();
+    let hist = JSON.parse(localStorage.getItem('orbis_hist') || '[]');
+    let histIdx = hist.length;
+    let draft = '';
+    let currentSuggestion = '';
+    let activeCtrl = null;
+    let pendingConfirm = null;
+
+    function esc(s) {
+      return s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function appendText(s) {
+      out.insertAdjacentHTML('beforeend', esc(s));
+    }
+
+    function setNormalPrompt() {
+      ps1.classList.remove('warn');
+      ps1.textContent = 'orbis:' + cwd + '$ ';
+    }
+
+    function askConfirm(question, onYes) {
+      pendingConfirm = { question, onYes };
+      ps1.classList.add('warn');
+      ps1.textContent = question;
+      inp.value = '';
+      updateGhost();
+      term.scrollTop = term.scrollHeight;
+      inp.focus();
+    }
+
+    function resolveClientPath(p) {
+      if (!p || p === '.') return cwd;
+      let full = p.startsWith('/') ? p : (cwd === '/' ? '/' + p : cwd + '/' + p);
+      const parts = full.split('/').filter(Boolean);
+      const stack = [];
+      for (const part of parts) {
+        if (part === '.') continue;
+        if (part === '..') stack.pop();
+        else stack.push(part);
+      }
+      return '/' + stack.join('/');
+    }
+
+    function parseEntries(lsText, targetDir) {
+      const list = [];
+      for (const line of lsText.split('\n')) {
+        const m = line.match(/^[d\-][rwx\-]{9}\s+\S+\s+\S+\s+(?:B|KB|MB|GB|-)\s+(.+)$/);
+        if (m && m[1] !== '.' && m[1] !== '..') {
+          list.push({ name: m[1], isDir: line.startsWith('d') });
+        }
+      }
+      dirCache[targetDir || cwd] = list;
+    }
+
+    async function refreshDirCache(targetDir) {
+      const dir = targetDir || cwd;
+      if (inflightDirs.has(dir)) return;
+      inflightDirs.add(dir);
+      try {
+        const r = await fetch('/cmd?q=' + encodeURIComponent('ls ' + dir));
+        parseEntries(await r.text(), dir);
+        updateGhost();
+      } catch (e) {}
+      inflightDirs.delete(dir);
+    }
+
+    function updateGhost() {
+      const val = inp.value;
+      currentSuggestion = '';
+      ghostTyped.textContent = val;
+      ghostSuffix.textContent = '';
+      if (!val || pendingConfirm) return;
+
+      const spaceIdx = val.indexOf(' ');
+      if (spaceIdx === -1) {
+        const hMatch = [...hist].reverse().find(h => h.startsWith(val) && h.length > val.length);
+        const cMatch = CMDS.find(c => c.startsWith(val) && c.length > val.length);
+        const best = hMatch || cMatch;
+        if (best) {
+          currentSuggestion = best.slice(val.length);
+          ghostSuffix.textContent = currentSuggestion;
+        }
+        return;
+      }
+
+      const cmdWord = val.slice(0, spaceIdx);
+      const arg = val.slice(val.lastIndexOf(' ') + 1);
+      const slashIdx = arg.lastIndexOf('/');
+      const dirPart = slashIdx === -1 ? '' : arg.slice(0, slashIdx + 1);
+      const basePart = slashIdx === -1 ? arg : arg.slice(slashIdx + 1);
+      const targetDir = resolveClientPath(dirPart || '.');
+
+      if (!dirCache[targetDir]) {
+        refreshDirCache(targetDir);
+        return;
+      }
+
+      const dirOnly = (cmdWord === 'cd' || cmdWord === 'rmdir');
+      const pool = dirCache[targetDir]
+        .filter(e => !dirOnly || e.isDir)
+        .sort((a, b) => a.name.length - b.name.length);
+
+      let entry = pool.find(e => e.name.startsWith(basePart) && e.name.length > basePart.length);
+      if (!entry && basePart.length > 0) {
+        entry = pool.find(e => e.name.toLowerCase().startsWith(basePart.toLowerCase()) && e.name.length > basePart.length);
+      }
+      if (entry) {
+        currentSuggestion = entry.name.slice(basePart.length) + (entry.isDir ? '/' : '');
+        ghostSuffix.textContent = currentSuggestion;
+      }
+    }
+
+    function makeRenameBtn(full, name) {
+      const ren = document.createElement('span');
+      ren.className = 'file-ren';
+      ren.textContent = '[rename]';
+      ren.onclick = () => {
+        pendingConfirm = {
+          question: "mv: rename '" + name + "' to: ",
+          customHandler: async newName => {
+            if (!newName) {
+              appendText('Cancelled.\n');
+              term.scrollTop = term.scrollHeight;
+              return;
+            }
+            const dest = newName.startsWith('/') ? newName : (cwd === '/' ? '/' : cwd + '/') + newName;
+            await execSingle('mv ' + full + ' ' + dest);
+            await execSingle('ls');
+          }
+        };
+        ps1.classList.remove('warn');
+        ps1.textContent = pendingConfirm.question;
+        inp.value = name;
+        updateGhost();
+        term.scrollTop = term.scrollHeight;
+        inp.focus();
+        inp.select();
+      };
+      return ren;
+    }
+
+    function renderLs(text) {
+      if (text.startsWith('ls: ')) {
+        appendText(text);
+        return;
+      }
+      parseEntries(text, cwd);
+      for (const line of text.split('\n')) {
+        if (!line) continue;
+        const m = line.match(/^([d\-][rwx\-]{9}\s+\S+\s+\S+\s+(?:B|KB|MB|GB|-)\s+)(.+)$/);
+        if (!m) {
+          appendText(line + '\n');
+          continue;
+        }
+        const prefix = m[1];
+        const name = m[2];
+        const isDir = line.startsWith('d');
+        appendText(prefix);
+        const full = (cwd === '/' ? '/' : cwd + '/') + name;
+        if (isDir) {
+          const span = document.createElement('span');
+          span.className = 'dir-link';
+          span.textContent = name;
+          span.onclick = () => runCmd('cd ' + name + ' && ls');
+          out.appendChild(span);
+
+          out.appendChild(makeRenameBtn(full, name));
+
+          const rem = document.createElement('span');
+          rem.className = 'file-rm';
+          rem.textContent = '[remove]';
+          rem.onclick = () => askConfirm("rm: remove directory '" + full + "' and all contents? [y/N] ", async () => {
+            await execSingle('rm -rf ' + full);
+            await execSingle('ls');
+          });
+          out.appendChild(rem);
+          appendText('\n');
+        } else {
+          appendText(name);
+          if (/\.(elf|bin)$/i.test(name)) {
+            const rBtn = document.createElement('span');
+            rBtn.className = 'file-run';
+            rBtn.textContent = '[run]';
+            rBtn.onclick = () => askConfirm("run: launch payload '" + name + "'? [y/N] ", () => execSingle('run ' + full));
+            out.appendChild(rBtn);
+          }
+
+          const a = document.createElement('a');
+          a.className = 'file-dl';
+          a.href = '/dl?p=' + encodeURIComponent(full);
+          a.textContent = '[download]';
+          out.appendChild(a);
+
+          const ed = document.createElement('span');
+          ed.className = 'file-ed';
+          ed.textContent = '[edit]';
+          ed.onclick = () => openEditor(full);
+          out.appendChild(ed);
+
+          out.appendChild(makeRenameBtn(full, name));
+
+          const rem = document.createElement('span');
+          rem.className = 'file-rm';
+          rem.textContent = '[remove]';
+          rem.onclick = () => askConfirm("rm: remove file '" + full + "'? [y/N] ", async () => {
+            await execSingle('rm ' + full);
+            await execSingle('ls');
+          });
+          out.appendChild(rem);
+          appendText('\n');
+        }
+      }
+    }
+
+    function renderPs(text) {
+      const lines = text.split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const line = lines[i];
+        if (!line) continue;
+        if (i === 0 && line.startsWith('PID')) {
+          appendText(line + '\n');
+          continue;
+        }
+        const m = line.match(/^(\s*(\d+)\s+(\d+)\s+)(.+)$/);
+        if (!m) {
+          appendText(line + '\n');
+          continue;
+        }
+        const prefix = m[1];
+        const pid = parseInt(m[2], 10);
+        const ppid = parseInt(m[3], 10);
+        const comm = m[4].trim();
+        appendText(prefix + comm);
+        if (pid <= 1 || ppid === 0) {
+          appendText('\n');
+          continue;
+        }
+
+        const kBtn = document.createElement('span');
+        kBtn.className = 'file-rm';
+        kBtn.textContent = ' [kill]';
+        kBtn.onclick = () => askConfirm("kill: terminate '" + comm + "' (PID " + pid + ")? [y/N] ", async () => {
+          await execSingle('kill ' + pid);
+          await execSingle('ps');
+        });
+        out.appendChild(kBtn);
+        appendText('\n');
+      }
+    }
+
+    let editingPath = '';
+
+    async function openEditor(targetPath) {
+      const full = resolveClientPath(targetPath);
+      editingPath = full;
+      document.getElementById('ed-title').textContent = full;
+      const stEl = document.getElementById('ed-status');
+      const area = document.getElementById('ed-area');
+      stEl.textContent = 'Loading...';
+      area.value = '';
+      document.getElementById('ed-modal').classList.add('open');
+      try {
+        const r = await fetch('/cmd?q=' + encodeURIComponent('cat ' + full));
+        const txt = await r.text();
+        if (txt.startsWith('cat: cannot read ')) {
+          stEl.textContent = 'New file';
+          area.value = '';
+        } else {
+          stEl.textContent = '';
+          area.value = txt;
+        }
+      } catch (e) {
+        stEl.textContent = 'Error loading';
+      }
+      area.focus();
+    }
+
+    async function saveEditor() {
+      if (!editingPath) return;
+      const stEl = document.getElementById('ed-status');
+      const content = document.getElementById('ed-area').value;
+      stEl.textContent = 'Saving...';
+      try {
+        const blob = new Blob([content], { type: 'application/octet-stream' });
+        const r = await fetch('/upload?p=' + encodeURIComponent(editingPath), { method: 'POST', body: blob });
+        const resp = await r.text();
+        stEl.textContent = resp.startsWith('Uploaded') ? 'Saved!' : resp.trim();
+        await refreshDirCache(cwd);
+      } catch (e) {
+        stEl.textContent = 'Save failed';
+      }
+    }
+
+    function closeEditor() {
+      document.getElementById('ed-modal').classList.remove('open');
+      editingPath = '';
+      inp.focus();
+    }
+
+    document.getElementById('ed-area').addEventListener('keydown', e => {
+      if (e.ctrlKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        saveEditor();
+      } else if (e.key === 'Escape' || (e.ctrlKey && e.key.toLowerCase() === 'x')) {
+        e.preventDefault();
+        closeEditor();
+      } else if (e.key === 'Tab') {
+        e.preventDefault();
+        const el = e.target;
+        const s = el.selectionStart, end = el.selectionEnd;
+        el.value = el.value.substring(0, s) + '  ' + el.value.substring(end);
+        el.selectionStart = el.selectionEnd = s + 2;
+      }
+    });
+
+    async function execSingle(c) {
+      if (c === 'clear') {
+        out.innerHTML = '';
+        return;
+      }
+      appendText('\n' + ps1.textContent + c + '\n');
+      try {
+        activeCtrl = new AbortController();
+        const r = await fetch('/cmd?q=' + encodeURIComponent(c), { signal: activeCtrl.signal });
+        const txt = await r.text();
+        if (c === 'exit' && !isDead) {
+          appendText(txt);
+          isDead = true;
+          clearInterval(tempTimer);
+          st.textContent = '';
+          st.style.color = '#f85149';
+          st.style.fontWeight = '700';
+          const btn = document.getElementById('stop-btn');
+          if (btn) { btn.textContent = 'OrbisShell Stopped'; btn.disabled = true; btn.style.opacity = '0.55'; }
+          ps1.classList.add('warn');
+          ps1.textContent = '[STOPPED] ';
+          inp.disabled = true;
+          inp.placeholder = 'Payload stopped — launch ps4-webshell.elf again to reconnect';
+          return;
+        }
+        if (c === 'cd' || c.startsWith('cd ')) {
+          const p = txt.trim();
+          if (p.startsWith('/')) {
+            cwd = p;
+            setNormalPrompt();
+            await refreshDirCache(cwd);
+          }
+          appendText(txt);
+        } else if (c === 'ls' || c.startsWith('ls ')) {
+          renderLs(txt);
+        } else if (c === 'ps') {
+          renderPs(txt);
+        } else {
+          appendText(txt);
+          if (c.startsWith('rm ') || c.startsWith('rmdir ') || c.startsWith('mv ') || c.startsWith('cp ') || c.startsWith('touch ') || c.startsWith('mkdir ')) {
+            await refreshDirCache(cwd);
+          }
+        }
+      } catch (e) {
+        if (e.name !== 'AbortError') appendText('[Connection closed]\n');
+      }
+      term.scrollTop = term.scrollHeight;
+      updateGhost();
+      inp.focus();
+    }
+
+    async function runCmd(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+
+      if (hist[hist.length - 1] !== trimmed) {
+        hist.push(trimmed);
+        if (hist.length > 100) hist.shift();
+        localStorage.setItem('orbis_hist', JSON.stringify(hist));
+      }
+      histIdx = hist.length;
+      draft = '';
+
+      if (trimmed.startsWith('orbispad ') || trimmed.startsWith('orb ')) {
+        const target = trimmed.replace(/^(orbispad|orb)\s+/, '').trim();
+        if (target) {
+          appendText('\n' + ps1.textContent + trimmed + '\n');
+          await openEditor(target);
+          return;
+        }
+      }
+
+      if (trimmed.startsWith('run ')) {
+        const target = trimmed.slice(4).trim();
+        if (target) {
+          const full = resolveClientPath(target);
+          appendText('\n' + ps1.textContent + trimmed + '\n');
+          askConfirm("run: launch payload '" + full + "'? [y/N] ", () => execSingle('run ' + full));
+          return;
+        }
+      }
+
+      if (trimmed === 'rm' || trimmed === 'rmdir' || trimmed.startsWith('rm ') || trimmed.startsWith('rmdir ')) {
+        const tokens = trimmed.split(/\s+/).slice(1).filter(t => !t.startsWith('-'));
+        if (tokens.length === 0) {
+          await execSingle(trimmed);
+          return;
+        }
+        const target = tokens.join(' ');
+        const full = resolveClientPath(target);
+        const label = full.endsWith('/*')
+          ? "rm: remove ALL items in '" + (full.slice(0, -2) || '/') + "'? [y/N] "
+          : "rm: remove '" + full + "'? [y/N] ";
+        appendText('\n' + ps1.textContent + trimmed + '\n');
+        askConfirm(label, () => execSingle(trimmed));
+        return;
+      }
+
+      const parts = trimmed.split('&&').map(s => s.trim()).filter(Boolean);
+      for (const c of parts) {
+        await execSingle(c);
+      }
+    }
+
+    inp.addEventListener('input', updateGhost);
+
+    inp.addEventListener('keydown', async e => {
+      if ((e.key === 'ArrowRight' && inp.selectionStart === inp.value.length && currentSuggestion) ||
+          (e.key === 'Tab' && currentSuggestion)) {
+        e.preventDefault();
+        inp.value += currentSuggestion;
+        updateGhost();
+        return;
+      }
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        const v = inp.value;
+        inp.value = '';
+        updateGhost();
+        if (pendingConfirm) {
+          const { question, onYes, customHandler } = pendingConfirm;
+          pendingConfirm = null;
+          setNormalPrompt();
+          appendText('\n' + question + v + '\n');
+          if (customHandler) {
+            await customHandler(v.trim());
+            return;
+          }
+          const ans = v.trim().toLowerCase();
+          if (ans === 'y' || ans === 'yes') {
+            await onYes();
+          } else {
+            appendText('Cancelled.\n');
+            term.scrollTop = term.scrollHeight;
+          }
+          return;
+        }
+        if (!v.trim()) {
+          appendText('\n' + ps1.textContent + '\n');
+          term.scrollTop = term.scrollHeight;
+        } else {
+          runCmd(v);
+        }
+      } else if (e.key === 'ArrowUp') {
+        if (pendingConfirm) return;
+        e.preventDefault();
+        if (histIdx === hist.length) draft = inp.value;
+        if (histIdx > 0) {
+          histIdx--;
+          inp.value = hist[histIdx];
+          updateGhost();
+        }
+      } else if (e.key === 'ArrowDown') {
+        if (pendingConfirm) return;
+        e.preventDefault();
+        if (histIdx < hist.length - 1) {
+          histIdx++;
+          inp.value = hist[histIdx];
+        } else if (histIdx === hist.length - 1) {
+          histIdx = hist.length;
+          inp.value = draft;
+        }
+        updateGhost();
+      } else if (e.ctrlKey && e.key.toLowerCase() === 'c') {
+        if (window.getSelection().toString()) return;
+        e.preventDefault();
+        if (activeCtrl) { activeCtrl.abort(); activeCtrl = null; }
+        appendText('\n' + ps1.textContent + inp.value + '^C\n');
+        if (pendingConfirm) {
+          pendingConfirm = null;
+          setNormalPrompt();
+        }
+        inp.value = '';
+        histIdx = hist.length;
+        draft = '';
+        updateGhost();
+        term.scrollTop = term.scrollHeight;
+      } else if (e.ctrlKey && e.key.toLowerCase() === 'l') {
+        e.preventDefault();
+        out.innerHTML = '';
+      }
+    });
+
+    function fmtBytes(b) {
+      if (b >= 1073741824) return (b / 1073741824).toFixed(2) + ' GB';
+      if (b >= 1048576)    return (b / 1048576).toFixed(2) + ' MB';
+      if (b >= 1024)       return (b / 1024).toFixed(1) + ' KB';
+      return b + ' B';
+    }
+
+    function fmtSpeed(bps) {
+      if (bps >= 1073741824) return (bps / 1073741824).toFixed(2) + ' GB/s';
+      if (bps >= 1048576)    return (bps / 1048576).toFixed(2) + ' MB/s';
+      return (bps / 1024).toFixed(1) + ' KB/s';
+    }
+
+    function uploadOne(file, relPath, lineEl, prefix) {
+      return new Promise(resolve => {
+        const dest = (cwd === '/' ? '/' : cwd + '/') + relPath;
+        const xhr = new XMLHttpRequest();
+        const t0 = performance.now();
+        xhr.open('POST', '/upload?p=' + encodeURIComponent(dest));
+
+        xhr.upload.onprogress = e => {
+          if (!e.lengthComputable) return;
+          const pct = Math.min(100, Math.max(1, Math.round((e.loaded / e.total) * 100)));
+          const sec = Math.max(0.05, (performance.now() - t0) / 1000);
+          const spd = e.loaded / sec;
+          const left = Math.max(0, e.total - e.loaded);
+          const filled = Math.round(pct / 5);
+          const bar = '[' + '█'.repeat(filled) + '░'.repeat(20 - filled) + ']';
+          lineEl.textContent = `${prefix}${bar} ${pct}% | ${fmtSpeed(spd)} | ${fmtBytes(e.loaded)} / ${fmtBytes(e.total)} | Left: ${fmtBytes(left)} | ${relPath}`;
+          term.scrollTop = term.scrollHeight;
+        };
+
+        xhr.onload = () => {
+          lineEl.textContent = `${prefix}[████████████████████] 100% | Done | ${fmtBytes(file.size)} | ${relPath}`;
+          resolve(true);
+        };
+        xhr.onerror = () => {
+          lineEl.textContent = `${prefix}[FAILED] ${relPath}`;
+          resolve(false);
+        };
+        xhr.send(file);
+      });
+    }
+
+    async function uploadBatch(fileList) {
+      const files = Array.from(fileList || []);
+      if (!files.length) return;
+      appendText('\n' + ps1.textContent + 'upload (' + files.length + ' item' + (files.length > 1 ? 's' : '') + ' -> ' + cwd + ')\n');
+      for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const rel = f.webkitRelativePath || f.name;
+        const line = document.createElement('div');
+        line.className = 'up-line';
+        const prefix = files.length > 1 ? `(${i + 1}/${files.length}) ` : '';
+        line.textContent = `${prefix}[░░░░░░░░░░░░░░░░░░░░] 1% | Starting... | 0 B / ${fmtBytes(f.size)} | Left: ${fmtBytes(f.size)} | ${rel}`;
+        out.appendChild(line);
+        term.scrollTop = term.scrollHeight;
+        await uploadOne(f, rel, line, prefix);
+      }
+      await refreshDirCache(cwd);
+      await execSingle('ls');
+    }
+
+    document.addEventListener('click', () => {
+      const m = document.getElementById('up-menu');
+      if (m) m.classList.remove('open');
+    });
+
+    async function readEntry(entry, prefix, outList) {
+      if (entry.isFile) {
+        const file = await new Promise(res => entry.file(res));
+        outList.push({ file, rel: prefix + entry.name });
+      } else if (entry.isDirectory) {
+        const reader = entry.createReader();
+        let entries = [];
+        while (true) {
+          const batch = await new Promise(res => reader.readEntries(res));
+          if (!batch.length) break;
+          entries = entries.concat(batch);
+        }
+        for (const child of entries) {
+          await readEntry(child, prefix + entry.name + '/', outList);
+        }
+      }
+    }
+
+    term.addEventListener('dragover', e => { e.preventDefault(); term.classList.add('dragover'); });
+    term.addEventListener('dragleave', () => term.classList.remove('dragover'));
+    term.addEventListener('drop', async e => {
+      e.preventDefault();
+      term.classList.remove('dragover');
+      const items = Array.from(e.dataTransfer.items || []);
+      const collected = [];
+      for (const it of items) {
+        const entry = it.webkitGetAsEntry && it.webkitGetAsEntry();
+        if (entry) await readEntry(entry, '', collected);
+      }
+      if (!collected.length) return;
+      appendText('\n' + ps1.textContent + 'upload (' + collected.length + ' item' + (collected.length > 1 ? 's' : '') + ' -> ' + cwd + ')\n');
+      for (let i = 0; i < collected.length; i++) {
+        const { file, rel } = collected[i];
+        const line = document.createElement('div');
+        line.className = 'up-line';
+        const prefix = collected.length > 1 ? `(${i + 1}/${collected.length}) ` : '';
+        line.textContent = `${prefix}[░░░░░░░░░░░░░░░░░░░░] 1% | Starting... | 0 B / ${fmtBytes(file.size)} | Left: ${fmtBytes(file.size)} | ${rel}`;
+        out.appendChild(line);
+        term.scrollTop = term.scrollHeight;
+        await uploadOne(file, rel, line, prefix);
+      }
+      await refreshDirCache(cwd);
+      await execSingle('ls');
+    });
+
+    (async () => {
+      try {
+        const r = await fetch('/cmd?q=pwd');
+        const p = (await r.text()).trim();
+        if (p.startsWith('/')) {
+          cwd = p;
+          setNormalPrompt();
+        }
+      } catch (e) {}
+      refreshDirCache(cwd);
+    })();
+    let isDead = false;
+    const tempTimer = setInterval(async () => {
+      if (isDead) return;
+      try {
+        const r = await fetch('/cmd?q=temp');
+        st.textContent = (await r.text()).trim();
+      } catch (e) {}
+    }, 3000);
+
+    async function stopPayload() {
+      await execSingle('exit');
+      isDead = true;
+      clearInterval(tempTimer);
+      st.textContent = '';
+      st.style.color = '#f85149';
+      st.style.fontWeight = '700';
+      const btn = document.getElementById('stop-btn');
+      if (btn) {
+        btn.textContent = 'OrbisShell Stopped';
+        btn.disabled = true;
+        btn.style.opacity = '0.55';
+        btn.style.cursor = 'not-allowed';
+      }
+      ps1.classList.add('warn');
+      ps1.textContent = '[STOPPED] ';
+      inp.disabled = true;
+      inp.placeholder = 'Payload stopped — launch ps4-webshell.elf again to reconnect';
+      appendText('\n[OrbisShell payload terminated. Launch ps4-webshell.elf again to reconnect.]\n');
+      term.scrollTop = term.scrollHeight;
+    }
+  </script>
+</body>
+</html>
