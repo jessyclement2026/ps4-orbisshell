@@ -22,7 +22,7 @@ A lightweight, self-contained PS4 web terminal & file manager payload written in
 
 ## Building
 
-Requires [`ps4-payload-sdk`](https://github.com) and `xxd`:
+Requires [`ps4-payload-sdk`](https://github.com/ps4-payload-dev/sdk) and `xxd`:
 
 ```bash
 export PS4_PAYLOAD_SDK=/path/to/ps4-payload-sdk
@@ -86,6 +86,12 @@ This embeds `web/index.html` into `web_ui.h` and compiles **`ps4-webshell.elf`**
   ```bash
   curl -O -J "http://<PS4_IP>:8080/dl?p=/data/ps4-stream.log"
   ```
+
+---
+
+## Credits & License
+- **SDK:** [ps4-payload-dev / ps4-payload-sdk](https://github.com/ps4-payload-dev/sdk).
+- **License:** **GPL-3.0-or-later** (inherited from `PBS-Payload`).
 
 ---
 
