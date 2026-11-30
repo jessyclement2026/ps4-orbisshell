@@ -91,13 +91,13 @@ This embeds `web/index.html` into `web_ui.h` and compiles **`ps4-webshell.elf`**
 
 ## Credits & License
 - **SDK:** [ps4-payload-dev / ps4-payload-sdk](https://github.com/ps4-payload-dev/sdk).
-- **License:** **GPL-3.0-or-later** (inherited from `PBS-Payload`).
+- **License:** **GPL-3.0-or-later**
 
 ---
 
 ## Support / Donations
 
-If **ps4-tor** helped you stream your PS4 with ultra-low latency and you'd like to support further PS4 homebrew development (such as PS4 audio streaming support and testing on more firmwares):
+If **PS4 Game Catalog** helped you organize your feeds and you'd like to support further PS4 homebrew development:
 
 - **Bitcoin (BTC):** `bc1qt9wxjtq6th3nxmkwg5pa8jhskrn29z6zd7nvum`
 
