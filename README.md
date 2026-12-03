@@ -23,6 +23,8 @@ A lightweight, self-contained PS4 web terminal & file manager payload written in
   - **Download**: Click `[download]` next to any file or fetch via `/dl?p=/path/to/file`.
 - **1-Click Payload Runner (`run`)**:
   - Stream any `.elf` or `.bin` payload on the PS4 (`run /data/payloads/payload.elf` or click **`[run]`** in `ls`) directly to GoldHEN's local BinLoader (`127.0.0.1:9090` / `9020`).
+- **1-Click PKG Installer (`install`)**:
+  - Queue any `.pkg` file on internal storage or USB (`install /data/pkg/game.pkg` or click **`[install]`** in `ls`) directly into the native PS4 installer via `libSceBgft` and `libSceAppInstUtil`.
 - **Process & PS4 Hardware Control**:
   - View running processes (`ps` with `[kill]` buttons on userland processes), terminate processes (`kill`, `killall`), monitor live APU temperature (`temp`), adjust fan target threshold (`fan <50-85>`), send PS4 notifications (`notify`), or stop/reboot cleanly (`exit`, `reboot`).
 
