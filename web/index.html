@@ -261,12 +261,13 @@
       inp.focus();
     }
 
-    function renderLs(text) {
+    function renderLs(text, targetDir) {
+      const baseDir = targetDir || cwd;
       if (text.startsWith('ls: ')) {
         appendText(text);
         return;
       }
-      parseEntries(text, cwd);
+      parseEntries(text, baseDir);
       for (const line of text.split('\n')) {
         if (!line) continue;
         const m = line.match(/^([d\-][rwx\-]{9}\s+\S+\s+\S+\s+(?:B|KB|MB|GB|-)\s+)(.+)$/);
@@ -278,12 +279,12 @@
         const name = m[2];
         const isDir = line.startsWith('d');
         appendText(prefix);
-        const full = (cwd === '/' ? '/' : cwd + '/') + name;
+        const full = (baseDir === '/' ? '/' : baseDir + '/') + name;
         if (isDir) {
           const span = document.createElement('span');
           span.className = 'dir-link';
           span.textContent = name;
-          span.onclick = () => runCmd('cd ' + name + ' && ls');
+          span.onclick = () => runCmd('cd ' + full + ' && ls');
           out.appendChild(span);
 
           out.appendChild(makeRenameBtn(full, name));
@@ -293,7 +294,7 @@
           rem.textContent = '[remove]';
           rem.onclick = () => askConfirm("rm: remove directory '" + full + "' and all contents? [y/N] ", async () => {
             await execSingle('rm -rf ' + full);
-            await execSingle('ls');
+            await execSingle('ls ' + baseDir);
           });
           out.appendChild(rem);
           appendText('\n');
@@ -332,7 +333,7 @@
           rem.textContent = '[remove]';
           rem.onclick = () => askConfirm("rm: remove file '" + full + "'? [y/N] ", async () => {
             await execSingle('rm ' + full);
-            await execSingle('ls');
+            await execSingle('ls ' + baseDir);
           });
           out.appendChild(rem);
           appendText('\n');
@@ -474,7 +475,9 @@
           }
           appendText(txt);
         } else if (c === 'ls' || c.startsWith('ls ')) {
-          renderLs(txt);
+          const arg = c.slice(2).trim();
+          const dir = arg ? resolveClientPath(arg) : cwd;
+          renderLs(txt, dir);
         } else if (c === 'ps') {
           renderPs(txt);
         } else {
