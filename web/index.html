@@ -464,7 +464,7 @@
           ps1.classList.add('warn');
           ps1.textContent = '[STOPPED] ';
           inp.disabled = true;
-          inp.placeholder = 'Payload stopped — launch ps4-webshell.elf again to reconnect';
+          inp.placeholder = 'Payload stopped — launch ps4-orbisshell.elf again to reconnect';
           return;
         }
         if (c === 'cd' || c.startsWith('cd ')) {
@@ -786,8 +786,8 @@
       ps1.classList.add('warn');
       ps1.textContent = '[STOPPED] ';
       inp.disabled = true;
-      inp.placeholder = 'Payload stopped — launch ps4-webshell.elf again to reconnect';
-      appendText('\n[OrbisShell payload terminated. Launch ps4-webshell.elf again to reconnect.]\n');
+      inp.placeholder = 'Payload stopped — launch ps4-orbisshell.elf again to reconnect';
+      appendText('\n[OrbisShell payload terminated. Launch ps4-orbisshell.elf again to reconnect.]\n');
       term.scrollTop = term.scrollHeight;
     }
   </script>

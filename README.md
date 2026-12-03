@@ -29,14 +29,14 @@ export PS4_PAYLOAD_SDK=/path/to/ps4-payload-sdk
 make
 ```
 
-This embeds `web/index.html` into `web_ui.h` and compiles **`ps4-webshell.elf`**.
+This embeds `web/index.html` into `web_ui.h` and compiles **`ps4-orbisshell.elf`**.
 
 ## Usage
 
 1. Enable **BinLoader Server** in GoldHEN Settings on your PS4.
-2. Send `ps4-webshell.elf` to your PS4 (port `9090` or `9020`):
+2. Send `ps4-orbisshell.elf` to your PS4 (port `9090` or `9020`):
    ```bash
-   nc -w 2 <PS4_IP> 9090 < ps4-webshell.elf
+   nc -w 2 <PS4_IP> 9090 < ps4-orbisshell.elf
    ```
 3. A PS4 notification will display the URL:
    ```text
