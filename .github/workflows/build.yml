@@ -35,8 +35,8 @@ jobs:
       - name: Upload OrbisShell artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ps4-webshell-elf
-          path: ps4-webshell.elf
+          name: ps4-orbisshell-elf
+          path: ps4-orbisshell.elf
           if-no-files-found: error
 
       - name: Publish GitHub Release
@@ -45,11 +45,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          NOTES="OrbisShell $TAG — lightweight, self-contained PS4 web terminal & file manager payload (ps4-webshell.elf). Send via BinLoader (port 9090/9020) and open http://<PS4_IP>:8080."
+          NOTES="OrbisShell $TAG — lightweight, self-contained PS4 web terminal & file manager payload (ps4-orbisshell.elf). Send via BinLoader (port 9090/9020) and open http://<PS4_IP>:8080."
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release delete-asset "$TAG" ps4-webshell.elf -y || true
+            gh release delete-asset "$TAG" ps4-orbisshell.elf -y || true
             gh release edit "$TAG" --draft=false --title "OrbisShell $TAG" --notes "$NOTES"
-            gh release upload "$TAG" ps4-webshell.elf
+            gh release upload "$TAG" ps4-orbisshell.elf
           else
-            gh release create "$TAG" ps4-webshell.elf --title "OrbisShell $TAG" --notes "$NOTES"
+            gh release create "$TAG" ps4-orbisshell.elf --title "OrbisShell $TAG" --notes "$NOTES"
           fi
