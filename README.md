@@ -4,9 +4,9 @@ A lightweight, self-contained PS4 web terminal & file manager payload written in
 
 ## Screenshots
 
-| Catalog Grid & Search | Session Cookie & Filters | `/data/pkg` Local Manager |
+| Delete Files | Run Payloads | Install Package |
 | :---: | :---: | :---: |
-| ![Catalog Grid](1.png) | ![Session Cookie & Filters](2.png) | ![Local Package Manager](3.png) |
+| ![Delete Files](1.png) | ![Run Payloads](2.png) | ![Install Package](3.png) |
 
 ## Features
 
