@@ -6,15 +6,15 @@ LDFLAGS := -T $(LINKER) -L$(SDK)/target/lib -lSceNet -lSceNetCtl -lSceAppInstUti
 
 SRCS := main.c ps4_sys.c fs_cmd.c
 
-all: ps4-webshell.elf
+all: ps4-orbisshell
 
 web_ui.h: web/index.html
 	xxd -i web/index.html > web_ui.h
 
-ps4-webshell.elf: web_ui.h $(SRCS)
+ps4-orbisshell: web_ui.h $(SRCS)
 	$(CC) $(CFLAGS) $(SRCS) -o $@ $(LDFLAGS)
 
 clean:
-	rm -f ps4-webshell.elf web_ui.h
+	rm -f ps4-orbisshell web_ui.h
 
 .PHONY: all clean
