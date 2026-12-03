@@ -2,6 +2,8 @@
 
 A lightweight, self-contained PS4 web terminal & file manager payload written in C (`ps4-payload-sdk`). OrbisShell embeds its entire dark-mode terminal UI inside a single `.elf` binary, letting you browse files, edit configs, manage processes, monitor APU thermals, upload/download files & folders, and launch payloads directly from any desktop or mobile browser.
 
+## Features
+
 - **Inline Linux-Style Web Terminal**:
   - Direct inline command prompt (`orbis:/data$ `) with command history (`Up`/`Down`), Fish/Zsh-style ghost autosuggestions (`Right Arrow` or `Tab`), `Ctrl+C` (`^C`) interrupt, and `Ctrl+L` screen clear.
   - Interactive `[y/N]` confirmation prompts in the terminal with zero browser alert popups.
