@@ -247,6 +247,7 @@ void run_shell_cmd(const char *raw_cmd, char *out, size_t max) {
             "  temp                   Read APU temperature (C)\n"
             "  fan <50-85>            Set target fan threshold temperature (C)\n"
             "  run <file.elf|bin>     Launch PS4 payload via local BinLoader (9090/9020)\n"
+            "  install <file.pkg>     Queue PS4 PKG file for native installation\n"
             "  notify <message>       Send on-screen PS4 notification popup\n"
             "  clear                  Clear terminal screen (or press Ctrl+L)\n"
             "  exit                   Stop OrbisShell payload cleanly\n"

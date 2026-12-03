@@ -7,11 +7,18 @@
 
 int sceKernelDlsym(int handle, const char *symbol, void **addrp);
 int sceKernelGetCpuTemperature(int *temp);
+int sceNetInit(void);
+int sceNetCtlInit(void);
 
 typedef struct {
     char pad[45];
     char msg[3075];
 } notify_req_t;
+
+void ps4_net_init(void) {
+    sceNetInit();
+    sceNetCtlInit();
+}
 
 void ps4_notify(const char *msg) {
     static int (*fn)(int, void *, size_t, int) = NULL;

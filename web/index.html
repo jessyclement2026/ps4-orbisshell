@@ -54,6 +54,7 @@
     <div class="chips">
       <button class="chip" onclick="runCmd('help')">help</button>
       <button class="chip" onclick="runCmd('ls')">ls</button>
+      <button class="chip" onclick="runCmd('cd /data/pkg && ls')">/data/pkg</button>
       <button class="chip" onclick="runCmd('ps')">ps</button>
       <button class="chip" onclick="runCmd('df')">df</button>
       <button class="chip" onclick="document.getElementById('up-files').click()">Upload</button>
@@ -64,7 +65,8 @@
   </header>
 
   <div id="term" onclick="if(!window.getSelection().toString())inp.focus()">
-    <div id="out">OrbisShell Ready. Type 'help' for all commands. Right-arrow or Tab completes suggestions.&#10;</div>
+    <div id="out">OrbisShell Ready. Type 'help' for all commands (use 'install &lt;file.pkg&gt;' to install PKGs). Right-arrow or Tab completes suggestions.
+</div>
     <div class="prompt-line">
       <span class="ps1" id="ps1">orbis:/$ </span>
       <div class="input-wrap">
@@ -98,7 +100,7 @@
     const ghostTyped  = document.getElementById('ghost-typed');
     const ghostSuffix = document.getElementById('ghost-suffix');
 
-    const CMDS = ['help','pwd','cd','ls','cat','orbispad','orb','head','tail','cp','mv','rm','mkdir','rmdir','touch','chmod','find','grep','hexdump','df','echo','ps','kill','killall','uname','uptime','whoami','run','temp','fan','notify','clear','exit','reboot'];
+    const CMDS = ['help','pwd','cd','ls','cat','orbispad','orb','head','tail','cp','mv','rm','mkdir','rmdir','touch','chmod','find','grep','hexdump','df','echo','ps','kill','killall','uname','uptime','whoami','run','install','temp','fan','notify','clear','exit','reboot'];
     let cwd = '/';
     const dirCache = {};
     const inflightDirs = new Set();
@@ -131,7 +133,6 @@
       term.scrollTop = term.scrollHeight;
       inp.focus();
     }
-
     function resolveClientPath(p) {
       if (!p || p === '.') return cwd;
       let full = p.startsWith('/') ? p : (cwd === '/' ? '/' + p : cwd + '/' + p);
@@ -243,6 +244,23 @@
       return ren;
     }
 
+    async function installPkg(full, name) {
+      appendText('\n' + ps1.textContent + 'install ' + full + '\n');
+      try {
+        const r = await fetch('/install?file=' + encodeURIComponent(full));
+        const d = await r.json();
+        if (!r.ok || d?.error) {
+          appendText('Install error: ' + (d?.error || ('HTTP ' + r.status)) + '\n');
+        } else {
+          appendText('Queued ' + name + ' for installation (check PS4 Notifications)\n');
+        }
+      } catch (e) {
+        appendText('[Connection closed]\n');
+      }
+      term.scrollTop = term.scrollHeight;
+      inp.focus();
+    }
+
     function renderLs(text) {
       if (text.startsWith('ls: ')) {
         appendText(text);
@@ -287,6 +305,12 @@
             rBtn.textContent = '[run]';
             rBtn.onclick = () => askConfirm("run: launch payload '" + name + "'? [y/N] ", () => execSingle('run ' + full));
             out.appendChild(rBtn);
+          } else if (/\.pkg$/i.test(name)) {
+            const iBtn = document.createElement('span');
+            iBtn.className = 'file-run';
+            iBtn.textContent = '[install]';
+            iBtn.onclick = () => askConfirm("install: queue package '" + name + "' for installation? [y/N] ", () => installPkg(full, name));
+            out.appendChild(iBtn);
           }
 
           const a = document.createElement('a');
@@ -315,7 +339,6 @@
         }
       }
     }
-
     function renderPs(text) {
       const lines = text.split('\n');
       for (let i = 0; i < lines.length; i++) {
@@ -499,6 +522,16 @@
         }
       }
 
+      if (trimmed.startsWith('install ')) {
+        const target = trimmed.slice(8).trim().replace(/^['"]|['"]$/g, '');
+        if (target) {
+          const full = resolveClientPath(target);
+          const name = full.split('/').pop();
+          askConfirm("install: queue package '" + name + "' for installation? [y/N] ", () => installPkg(full, name));
+          return;
+        }
+      }
+
       if (trimmed === 'rm' || trimmed === 'rmdir' || trimmed.startsWith('rm ') || trimmed.startsWith('rmdir ')) {
         const tokens = trimmed.split(/\s+/).slice(1).filter(t => !t.startsWith('-'));
         if (tokens.length === 0) {
@@ -520,7 +553,6 @@
         await execSingle(c);
       }
     }
-
     inp.addEventListener('input', updateGhost);
 
     inp.addEventListener('keydown', async e => {
